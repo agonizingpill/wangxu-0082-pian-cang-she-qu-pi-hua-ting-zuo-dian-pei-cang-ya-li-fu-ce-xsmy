@@ -20,6 +20,8 @@ curl http://127.0.0.1:18661/health
 
 每状态 24 组六点校准图。先按各状态历史标准化，再学习低维核坐标和带正则的重建，用标准化 RMSE 及训练误差 Q90 确定阈值。实体卡要求实际留证独立于模型。
 
+补录校准图后，从配案入口 `POST /fittings/requeue?day=YYYY-MM-DD` 重出当天全部排队配案：每个艇座型与空载/带载状态的判分参考集封顶 160 张，按参考图编号哈希稳定混合抽取，旧批与晚到补图共同参与，不再按编号只取旧台架；参考池不足 160 张时全部参与。重排队与判分写入均为幂等，分批补录或失败重试不重复建任务、不重复建结果，已签借单（`loaned`/`returned`）保持原判并在响应中列为跳过，晚到记录不会新开借单。结果仍可按 `GET /fittings/{code}` 回读。
+
 五服务为 Python 3.11/FastAPI、PostgreSQL、Redis、worker、Nginx。代码见 `backend/domain`，约束见 `backend/migrations`，种子 `backend/scripts/seed_demo.py`。状态与角色见 `001_core.sql`、`020_static_fittings.sql`、`static_maps.py`。本地安装依赖并配置数据库、Redis 和 JWT，在 `backend` 运行 `uvicorn main:app` 与 `python -m core.queue_worker`。许可证见 [LICENSE](LICENSE)。
 
 ## 目录结构

@@ -7,6 +7,26 @@ from sklearn.decomposition import KernelPCA
 from sklearn.preprocessing import StandardScaler
 from core.errors import DomainError
 
+# Each (hull profile, load state) keeps this many calibration maps for scoring.
+REFERENCE_LIMIT = 160
+
+
+def select_references(rows, limit=REFERENCE_LIMIT):
+    """Pick the scoring calibration set without favouring the older bench batch.
+
+    Late supplementary maps carry refs that sort after the original batch, so plain
+    ``ORDER BY ref`` would keep scoring on the old bench only once the pool grows past
+    the limit. A stable hash ordering interleaves every recorded batch instead; when the
+    pool is at or under the limit every map (old and newly backfilled) participates.
+    """
+    if len(rows) <= limit:
+        return list(rows)
+    ranked = sorted(
+        rows,
+        key=lambda row: (sha256(row["ref"].encode()).hexdigest(), row["ref"]),
+    )
+    return ranked[:limit]
+
 
 def reconstruct(history, points):
     values = np.array([row["meter_points"] for row in history])
